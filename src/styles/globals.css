@@ -1,0 +1,116 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme {
+  --font-display: var(--font-display);
+  --font-serif-editorial: var(--font-serif-editorial);
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+
+  --color-canvas: var(--color-bg-primary);
+  --color-surface: var(--color-bg-secondary);
+  --color-stone: var(--color-bg-tertiary);
+  --color-elevated: var(--color-bg-elevated);
+  --color-charcoal: var(--color-ink-primary);
+  --color-graphite: var(--color-ink-secondary);
+  --color-muted: var(--color-ink-muted);
+  --color-slate: var(--color-accent);
+  --color-slate-hover: var(--color-accent-hover);
+  --color-sky: var(--color-sky);
+  --color-sky-hover: var(--color-sky-hover);
+  --color-cta: var(--color-cta);
+  --color-cta-hover: var(--color-cta-hover);
+  --color-cta-ink: var(--color-cta-ink);
+  --color-slate-tint: var(--color-accent-tint);
+  --color-hairline: var(--color-border);
+  --color-hairline-strong: var(--color-border-strong);
+}
+
+@layer base {
+  html {
+    background-color: var(--color-bg-primary);
+    color: var(--color-ink-primary);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    scroll-behavior: auto;
+  }
+
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: var(--color-bg-primary);
+    color: var(--color-ink-primary);
+    overflow-x: clip;
+    -webkit-tap-highlight-color: rgba(38, 132, 184, 0.14);
+  }
+
+  [id] {
+    scroll-margin-top: calc(var(--header-height) + 1.5rem);
+  }
+
+  ::selection {
+    background-color: var(--color-accent-tint);
+    color: var(--color-accent-active);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-sky);
+    outline-offset: 3px;
+  }
+}
+
+/* Architectural skip-to-content link */
+.skip-link {
+  position: fixed;
+  top: -100%;
+  left: 1rem;
+  z-index: 100;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--color-accent);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 500;
+  text-decoration: none;
+  border-radius: var(--radius-xs);
+  transition: top var(--duration-fast) var(--ease-architectural);
+}
+
+.skip-link:focus {
+  top: 1rem;
+}
+
+/* Architectural editorial typography helpers */
+.font-display {
+  font-family: var(--font-display);
+}
+
+.font-serif-editorial {
+  font-family: var(--font-serif-editorial);
+}
+
+/* Subtle Arctic Blue architectural drafting grid */
+.bg-drafting-grid {
+  background-image:
+    linear-gradient(to right, rgba(38, 132, 184, 0.08) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(38, 132, 184, 0.08) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

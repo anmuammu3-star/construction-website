@@ -1,0 +1,82 @@
+/**
+ * SAKRIC CONSTRUCTION — Arctic Blue Architectural Light-Mode Design System
+ * Palette:
+ * - Main background:      #F8FAFC
+ * - Secondary background: #DCEAF4
+ * - Primary deep blue:    #174A70
+ * - Accent sky blue:      #2684B8
+ * - CTA orange:           #F29D38
+ * Strictly light mode only. No gold. No dark mode.
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Surface & Canvas */
+  --color-bg-primary: #f8fafc;
+  --color-bg-secondary: #dceaf4;
+  --color-bg-tertiary: #e9f2f9;
+  --color-bg-elevated: #ffffff;
+
+  /* Ink & Typography */
+  --color-ink-primary: #111c26;
+  --color-ink-secondary: #33475b;
+  --color-ink-muted: #5b7083;
+
+  /* Arctic Blue Brand Accent System */
+  --color-accent: #174a70;
+  --color-accent-hover: #103754;
+  --color-accent-active: #0b283e;
+  --color-sky: #2684b8;
+  --color-sky-hover: #1c6b98;
+  --color-accent-tint: #eaf3fa;
+  --color-accent-border: #b8d3e8;
+
+  /* Conversion CTA Orange */
+  --color-cta: #f29d38;
+  --color-cta-hover: #e28b22;
+  --color-cta-ink: #0f2438;
+
+  /* Architectural Hairlines & Borders */
+  --color-border: #d7e3ee;
+  --color-border-strong: #b8cadb;
+
+  /* Semantic Status */
+  --color-status-success: #1f6b50;
+  --color-status-success-bg: #ebf6f1;
+  --color-status-error: #a63434;
+  --color-status-error-bg: #fdf1f1;
+  --color-status-info: #174a70;
+  --color-status-info-bg: #eaf3fa;
+
+  /* Typography Families */
+  --font-display: 'Space Grotesk', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif-editorial: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Layout & Spacing */
+  --container-max: 1440px;
+  --gutter-x: clamp(1.25rem, 4vw, 4rem);
+  --header-height: 4.75rem;
+  --section-space-sm: clamp(3.5rem, 6vw, 5.5rem);
+  --section-space-md: clamp(5rem, 8vw, 8rem);
+  --section-space-lg: clamp(6.5rem, 10vw, 10.5rem);
+
+  /* Architectural Radii */
+  --radius-none: 0px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+
+  /* Subtle Studio Elevation */
+  --shadow-subtle: 0 1px 2px rgba(23, 74, 112, 0.05);
+  --shadow-card: 0 10px 28px -14px rgba(23, 74, 112, 0.14);
+  --shadow-stage: 0 24px 54px -26px rgba(23, 74, 112, 0.18);
+
+  /* Motion Timings */
+  --ease-architectural: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 180ms;
+  --duration-base: 320ms;
+  --duration-slow: 600ms;
+}
