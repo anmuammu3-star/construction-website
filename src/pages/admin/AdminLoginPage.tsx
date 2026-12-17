@@ -47,9 +47,18 @@ export function AdminLoginPage() {
 
     setSubmitting(true);
     try {
-      const result = isFirstRunSetup
+      let result = isFirstRunSetup
         ? await bootstrapFirstAdmin(email.trim(), password)
         : await signInAdmin(email.trim(), password);
+
+      // If the page stayed open from before initial registration, fall back to normal sign-in
+      // and refresh session state so the UI switches out of setup mode.
+      if (isFirstRunSetup && !result.ok && result.message.includes('already registered')) {
+        result = await signInAdmin(email.trim(), password);
+        if (!result.ok) {
+          await refreshSession();
+        }
+      }
 
       if (!result.ok) {
         setFeedback({ kind: 'error', message: result.message });
