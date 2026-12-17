@@ -2,7 +2,6 @@ import { useEffect } from 'react';
 import { BrowserRouter, useLocation } from 'react-router-dom';
 import { SmoothScrollProvider } from '@/components/motion/SmoothScrollProvider';
 import { CinematicPreloader } from '@/components/motion/CinematicPreloader';
-import { ArchitecturalCursor } from '@/components/motion/ArchitecturalCursor';
 import { AuthProvider } from '@/features/auth/AuthProvider';
 import { useLenis } from '@/hooks/useLenis';
 import { RouteMetaSync } from './RouteMetaSync';
@@ -41,7 +40,6 @@ export function App() {
       <AuthProvider>
         <SmoothScrollProvider>
           <CinematicPreloader />
-          <ArchitecturalCursor />
           <RouteMetaSync />
           <ScrollToTopOnNavigate />
           <AppRoutes />
