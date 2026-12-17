@@ -7,8 +7,8 @@ export interface ProtectedAdminRouteProps {
 }
 
 /**
- * Guards all `/admin/*` management routes by verifying both Supabase Auth session
- * and active `admin_profiles` authorization.
+ * Guards all `/admin/*` management routes by verifying the HttpOnly session
+ * and active Neon PostgreSQL `admin_accounts` authorization.
  */
 export function ProtectedAdminRoute({ children }: ProtectedAdminRouteProps) {
   const { loading, session } = useAdminAuth();
@@ -22,7 +22,7 @@ export function ProtectedAdminRoute({ children }: ProtectedAdminRouteProps) {
             VERIFYING ADMIN SESSION
           </p>
           <p className="mt-1.5 text-xs text-muted">
-            Checking Supabase Auth &amp; Row Level Security authorization...
+            Checking administrator session &amp; Neon PostgreSQL authorization...
           </p>
         </div>
       </div>

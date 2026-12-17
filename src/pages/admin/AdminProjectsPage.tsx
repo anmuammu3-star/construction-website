@@ -185,7 +185,7 @@ export function AdminProjectsPage() {
   return (
     <AdminLayout
       title="Projects & Storage Media"
-      subtitle="Create, edit, verify, and delete construction projects with Supabase Storage image uploads."
+      subtitle="Create, edit, verify, and delete construction projects with Neon PostgreSQL media uploads."
     >
       {feedback && (
         <div className="mb-6">
@@ -269,7 +269,7 @@ export function AdminProjectsPage() {
 
             <div className="flex flex-col gap-2">
               <label htmlFor="project-image-upload" className="text-sm font-medium text-charcoal">
-                Project Image (Supabase Storage · max 5MB)
+                Project Image (Database Media · max 3.5MB)
               </label>
               <label
                 htmlFor="project-image-upload"

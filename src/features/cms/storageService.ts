@@ -1,68 +1,89 @@
-import { getSupabaseClient } from '@/lib/supabase/client';
-import { validateImageFile } from './validation';
-
-const STORAGE_BUCKET = 'sakric-media';
+import { validateImageFile } from '@/features/cms/validation';
 
 export interface UploadedImageResult {
   ok: boolean;
-  publicUrl?: string;
   storagePath?: string;
+  publicUrl?: string;
   errorMessage?: string;
 }
 
+function readFileAsBase64(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Unable to read image file.'));
+    reader.onload = () => {
+      const result = String(reader.result ?? '');
+      const commaIndex = result.indexOf(',');
+      resolve(commaIndex >= 0 ? result.slice(commaIndex + 1) : result);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
 /**
- * Uploads a validated architectural image to Supabase Storage (`sakric-media` bucket)
- * under an organized folder prefix and returns its public URL + object path.
+ * Validates and uploads an image to Neon PostgreSQL `media_assets` via `/api/admin/cms?resource=media`.
  */
 export async function uploadProjectImage(
   file: File,
-  folder = 'projects',
+  folder: 'projects' | 'insights' = 'projects',
 ): Promise<UploadedImageResult> {
   const validationError = validateImageFile(file);
   if (validationError) {
     return { ok: false, errorMessage: validationError };
   }
 
-  const client = getSupabaseClient();
-  if (!client) {
-    return { ok: false, errorMessage: 'Supabase is not configured.' };
+  if (file.size > 3_500_000) {
+    return {
+      ok: false,
+      errorMessage: 'Image must be 3.5 MB or smaller for direct database storage.',
+    };
   }
 
-  const ext = file.name.split('.').pop()?.toLowerCase().replace(/[^a-z0-9]/g, '') || 'webp';
-  const safeBase = file.name
-    .replace(/\.[^.]+$/, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .slice(0, 40);
-  const objectPath = `${folder}/${Date.now()}-${safeBase}.${ext}`;
-
-  const { error: uploadError } = await client.storage
-    .from(STORAGE_BUCKET)
-    .upload(objectPath, file, {
-      cacheControl: '3600',
-      upsert: false,
-      contentType: file.type,
+  try {
+    const dataBase64 = await readFileAsBase64(file);
+    const response = await fetch('/api/admin/cms?resource=media', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        folder,
+        fileName: file.name,
+        mimeType: file.type || 'image/jpeg',
+        dataBase64,
+      }),
     });
 
-  if (uploadError) {
-    return { ok: false, errorMessage: uploadError.message };
-  }
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      path?: string;
+      url?: string;
+      error?: string;
+    };
 
-  const { data } = client.storage.from(STORAGE_BUCKET).getPublicUrl(objectPath);
-  return {
-    ok: true,
-    publicUrl: data.publicUrl,
-    storagePath: objectPath,
-  };
+    if (!response.ok || !payload.ok || !payload.url) {
+      return {
+        ok: false,
+        errorMessage: payload.error ?? 'Unable to upload image.',
+      };
+    }
+
+    return {
+      ok: true,
+      storagePath: payload.path,
+      publicUrl: payload.url,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      errorMessage: (err as Error).message || 'Image upload failed.',
+    };
+  }
 }
 
-/**
- * Removes an image object from Supabase Storage when replacing or deleting a project.
- */
-export async function deleteStorageImage(storagePath: string | null | undefined): Promise<void> {
+export async function deleteStorageImage(storagePath: string | null): Promise<void> {
   if (!storagePath) return;
-  const client = getSupabaseClient();
-  if (!client) return;
-
-  await client.storage.from(STORAGE_BUCKET).remove([storagePath]);
+  await fetch(`/api/admin/cms?resource=media&id=${encodeURIComponent(storagePath)}`, {
+    method: 'DELETE',
+    credentials: 'include',
+  }).catch(() => undefined);
 }

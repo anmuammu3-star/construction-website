@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
-import { getSupabaseClient } from '@/lib/supabase/client';
 import {
   getAdminSessionStatus,
   signOutAdmin,
@@ -8,11 +7,10 @@ import {
 import { AuthContext } from './authContextDef';
 
 const INITIAL_SESSION: AdminSessionResult = {
-  configured: false,
+  configured: true,
   authenticated: false,
   isAdmin: false,
-  userId: null,
-  email: null,
+  hasAdminAccount: true,
   profile: null,
 };
 
@@ -22,27 +20,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const refreshSession = useCallback(async () => {
     setLoading(true);
-    try {
-      const status = await getAdminSessionStatus();
-      setSession(status);
-    } finally {
-      setLoading(false);
-    }
+    const status = await getAdminSessionStatus();
+    setSession(status);
+    setLoading(false);
   }, []);
 
   useEffect(() => {
     void refreshSession();
-
-    const client = getSupabaseClient();
-    if (!client) return;
-
-    const { data } = client.auth.onAuthStateChange(() => {
-      void refreshSession();
-    });
-
-    return () => {
-      data.subscription.unsubscribe();
-    };
   }, [refreshSession]);
 
   const signOut = useCallback(async () => {

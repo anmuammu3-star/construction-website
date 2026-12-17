@@ -17,7 +17,7 @@ import {
 } from '@/features/projects/projectsService';
 
 /**
- * Portfolio route backed by Supabase `projects` table, paired with clearly labelled
+ * Portfolio route backed by Neon PostgreSQL `projects` table, paired with clearly labelled
  * Demo Commission Blueprints until verified client builds are uploaded.
  */
 export function ProjectsPage() {
@@ -44,13 +44,13 @@ export function ProjectsPage() {
       <PageHero
         eyebrow="PORTFOLIO ARCHIVE · DEMO BLUEPRINTS"
         title="Architectural commissions & structural blueprints."
-        lead="Verified company builds load directly from Supabase once approved. Below are clearly labelled demo commission blueprints demonstrating the individual project layout."
+        lead="Verified company builds load directly from Neon PostgreSQL once approved. Below are clearly labelled demo commission blueprints demonstrating the individual project layout."
       />
 
       {!loading && catalog && catalog.projects.length > 0 && (
         <Section surface="offwhite" spacing="md" bordered>
           <Container>
-            <Badge variant="slate">VERIFIED SUPABASE PROJECTS</Badge>
+            <Badge variant="slate">VERIFIED DATABASE PROJECTS</Badge>
             <div className="mt-6 grid gap-6 md:grid-cols-2 lg:grid-cols-3">
               {catalog.projects.map((project) => (
                 <Card key={project.id} surface="canvas" interactive>
@@ -91,8 +91,8 @@ export function ProjectsPage() {
             <div>
               <p className="font-mono text-xs font-medium text-slate">
                 {catalog?.source === 'unconfigured'
-                  ? 'Supabase catalog unconfigured · Showing demo architectural studies'
-                  : 'No verified Supabase records yet · Showing demo architectural studies'}
+                  ? 'Database catalog unconfigured · Showing demo architectural studies'
+                  : 'No verified project records yet · Showing demo architectural studies'}
               </p>
               <p className="mt-1 text-xs text-graphite">
                 Zero fabricated project histories or metrics. Select any commission to inspect full

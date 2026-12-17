@@ -17,7 +17,6 @@ import {
   type InquirySubmitResult,
   type InquiryValidationErrors,
 } from '@/features/inquiry/inquiryService';
-import { isSupabaseConfigured } from '@/lib/supabase/client';
 
 const INITIAL_FORM_STATE: InquiryFormData = {
   fullName: '',
@@ -40,14 +39,16 @@ export function ContactPage() {
   const [submitting, setSubmitting] = useState<boolean>(false);
   const [submitResult, setSubmitResult] = useState<InquirySubmitResult | null>(null);
   const [siteSettings, setSiteSettings] = useState<SiteSettingsRow | null>(null);
-
-  const supabaseReady = isSupabaseConfigured();
+  const [dbReady, setDbReady] = useState<boolean>(false);
 
   useEffect(() => {
     let active = true;
     fetchSiteSettings()
       .then((row) => {
-        if (active && row) setSiteSettings(row);
+        if (active && row) {
+          setSiteSettings(row);
+          setDbReady(true);
+        }
       })
       .catch(() => {
         // Fallback to unverified notice
@@ -88,7 +89,7 @@ export function ContactPage() {
             Initiate a construction brief
           </Heading>
           <Text variant="lead" className="mt-4 max-w-2xl">
-            Client-validated architectural brief submission wired to the Supabase{' '}
+            Client-validated architectural brief submission wired to the Neon PostgreSQL{' '}
             <code className="font-mono text-sm">inquiries</code> repository.
           </Text>
         </Container>
@@ -217,12 +218,12 @@ export function ContactPage() {
                   BACKEND CONNECTION STATUS
                 </p>
                 <p className="mt-3 text-base font-semibold text-charcoal">
-                  {supabaseReady ? 'Supabase Connected' : 'Supabase Awaiting Configuration'}
+                  {dbReady ? 'Neon PostgreSQL Connected' : 'Checking Database Connection…'}
                 </p>
                 <Text variant="muted" className="mt-2">
-                  {supabaseReady
-                    ? 'Inquiries submit directly to the configured Supabase project.'
-                    : 'Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env to persist inquiries. This form never simulates fake email delivery.'}
+                  {dbReady
+                    ? 'Inquiries submit directly to the live Neon PostgreSQL database via Vercel Functions.'
+                    : 'Run with Vercel Functions + DATABASE_URL configured to persist inquiries. This form never simulates fake email delivery.'}
                 </Text>
               </Card>
 

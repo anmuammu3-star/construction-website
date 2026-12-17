@@ -69,7 +69,7 @@ const ROUTE_META_MAP: Record<string, RouteMetaEntry> = {
   },
   '/admin/login': {
     title: `CMS Admin Sign In | ${BRAND_CONFIG.name}`,
-    description: 'Protected Supabase CMS administrator login.',
+    description: 'Protected Neon CMS administrator login.',
   },
 };
 
@@ -91,7 +91,7 @@ export function RouteMetaSync() {
             : pathname.startsWith('/admin')
               ? {
                   title: `CMS Admin Console | ${BRAND_CONFIG.name}`,
-                  description: 'Sakric Construction Supabase Content Management Dashboard.',
+                  description: 'Sakric Construction Neon Content Management Dashboard.',
                 }
               : ROUTE_META_MAP['/']);
 

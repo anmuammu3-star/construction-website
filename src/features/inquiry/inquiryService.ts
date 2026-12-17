@@ -1,5 +1,3 @@
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/client';
-
 export interface InquiryFormData {
   fullName: string;
   email: string;
@@ -9,87 +7,96 @@ export interface InquiryFormData {
   message: string;
 }
 
-export type InquiryValidationErrors = Partial<Record<keyof InquiryFormData, string>>;
+export interface InquiryValidationErrors {
+  fullName?: string;
+  email?: string;
+  projectScope?: string;
+  message?: string;
+}
 
 export interface InquirySubmitResult {
   ok: boolean;
-  status: 'submitted' | 'unconfigured' | 'error';
+  configured: boolean;
   message: string;
 }
 
-export const PROJECT_SCOPES: readonly string[] = [
-  'Residential New Build',
-  'Architectural Renovation & Structural Extension',
-  'Commercial / Mixed-Use Construction',
-  'Pre-Construction Engineering & Feasibility',
+export const PROJECT_SCOPES = [
+  'Commercial & Institutional Building',
+  'Private Architectural Residence',
+  'Structural Engineering & Retrofitting',
+  'Turnkey Design & Build',
 ] as const;
+
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function validateInquiryForm(data: InquiryFormData): InquiryValidationErrors {
   const errors: InquiryValidationErrors = {};
 
-  if (data.fullName.trim().length < 2) {
+  if (!data.fullName.trim() || data.fullName.trim().length < 2) {
     errors.fullName = 'Please enter your full name (at least 2 characters).';
   }
 
-  const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailPattern.test(data.email.trim())) {
+  if (!EMAIL_PATTERN.test(data.email.trim())) {
     errors.email = 'Please provide a valid email address.';
   }
 
   if (!data.projectScope.trim()) {
-    errors.projectScope = 'Please select a project scope.';
+    errors.projectScope = 'Please select a project typology or scope.';
   }
 
-  if (data.message.trim().length < 20) {
-    errors.message = 'Please include a brief project summary (at least 20 characters).';
+  if (!data.message.trim() || data.message.trim().length < 15) {
+    errors.message =
+      'Please share a brief overview of your site, timeline, and structural goals (min 15 characters).';
   }
 
   return errors;
 }
 
 /**
- * Persists a validated construction inquiry to Supabase `inquiries` table.
- * Reports honestly if Supabase credentials are not configured instead of simulating a fake send.
+ * Persists a validated client inquiry into Neon PostgreSQL via `/api/inquiries`.
  */
 export async function submitInquiry(data: InquiryFormData): Promise<InquirySubmitResult> {
-  if (!isSupabaseConfigured()) {
+  try {
+    const response = await fetch('/api/inquiries', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        fullName: data.fullName.trim(),
+        email: data.email.trim(),
+        organization: data.organization.trim() || undefined,
+        projectScope: data.projectScope.trim(),
+        location: data.location.trim() || undefined,
+        message: data.message.trim(),
+      }),
+    });
+
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      message?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !payload.ok) {
+      return {
+        ok: false,
+        configured: response.status !== 503,
+        message:
+          payload.error ?? 'Unable to record your inquiry right now. Please try again.',
+      };
+    }
+
     return {
-      ok: false,
-      status: 'unconfigured',
+      ok: true,
+      configured: true,
       message:
-        'Supabase environment variables (VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY) are not configured yet. Configure .env to enable live database submission.',
+        payload.message ??
+        'Your inquiry has been recorded in Neon PostgreSQL for Sakric Construction review.',
     };
-  }
-
-  const client = getSupabaseClient();
-  if (!client) {
+  } catch (err) {
     return {
       ok: false,
-      status: 'error',
-      message: 'Unable to initialize the Supabase client.',
+      configured: false,
+      message: (err as Error).message || 'Network error while submitting inquiry.',
     };
   }
-
-  const { error } = await client.from('inquiries').insert({
-    full_name: data.fullName.trim(),
-    email: data.email.trim(),
-    organization: data.organization.trim() || null,
-    project_scope: data.projectScope.trim(),
-    location: data.location.trim() || null,
-    message: data.message.trim(),
-  });
-
-  if (error) {
-    return {
-      ok: false,
-      status: 'error',
-      message: `Submission failed: ${error.message}`,
-    };
-  }
-
-  return {
-    ok: true,
-    status: 'submitted',
-    message: 'Your inquiry has been recorded in Supabase.',
-  };
 }

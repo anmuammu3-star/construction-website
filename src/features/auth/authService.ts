@@ -1,142 +1,135 @@
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/client';
-import type { Database } from '@/lib/supabase/types';
-
-export type AdminProfile = Database['public']['Tables']['admin_profiles']['Row'];
+export interface AdminProfile {
+  user_id: string;
+  email: string;
+  role: 'admin' | 'editor';
+  is_active: boolean;
+  created_at: string;
+}
 
 export interface AdminSessionResult {
   configured: boolean;
   authenticated: boolean;
   isAdmin: boolean;
-  userId: string | null;
-  email: string | null;
+  hasAdminAccount?: boolean;
+  email?: string | null;
   profile: AdminProfile | null;
-  errorMessage?: string;
+  reason?: string;
 }
 
 /**
- * Verifies both Supabase Auth session AND active membership in `public.admin_profiles`.
+ * Checks active administrator HttpOnly cookie session & Neon DB authorization status.
  */
 export async function getAdminSessionStatus(): Promise<AdminSessionResult> {
-  if (!isSupabaseConfigured()) {
+  try {
+    const response = await fetch('/api/admin/auth', {
+      method: 'GET',
+      credentials: 'include',
+      headers: { Accept: 'application/json' },
+    });
+
+    const payload = (await response.json()) as AdminSessionResult;
+    if (!response.ok) {
+      return {
+        configured: true,
+        authenticated: false,
+        isAdmin: false,
+        hasAdminAccount: true,
+        profile: null,
+        reason: payload.reason ?? 'Unable to verify administrator session.',
+      };
+    }
+    return payload;
+  } catch {
     return {
       configured: false,
       authenticated: false,
       isAdmin: false,
-      userId: null,
-      email: null,
+      hasAdminAccount: false,
       profile: null,
+      reason: 'Database session endpoint unavailable.',
     };
   }
-
-  const client = getSupabaseClient();
-  if (!client) {
-    return {
-      configured: false,
-      authenticated: false,
-      isAdmin: false,
-      userId: null,
-      email: null,
-      profile: null,
-    };
-  }
-
-  const { data: sessionData, error: sessionError } = await client.auth.getSession();
-  if (sessionError) {
-    return {
-      configured: true,
-      authenticated: false,
-      isAdmin: false,
-      userId: null,
-      email: null,
-      profile: null,
-      errorMessage: sessionError.message,
-    };
-  }
-
-  const session = sessionData.session;
-  if (!session?.user) {
-    return {
-      configured: true,
-      authenticated: false,
-      isAdmin: false,
-      userId: null,
-      email: null,
-      profile: null,
-    };
-  }
-
-  const { data: profile, error: profileError } = await client
-    .from('admin_profiles')
-    .select('*')
-    .eq('user_id', session.user.id)
-    .eq('is_active', true)
-    .maybeSingle();
-
-  if (profileError) {
-    return {
-      configured: true,
-      authenticated: true,
-      isAdmin: false,
-      userId: session.user.id,
-      email: session.user.email ?? null,
-      profile: null,
-      errorMessage: profileError.message,
-    };
-  }
-
-  return {
-    configured: true,
-    authenticated: true,
-    isAdmin: Boolean(profile),
-    userId: session.user.id,
-    email: session.user.email ?? null,
-    profile: profile ?? null,
-  };
 }
 
 export async function signInAdmin(
   email: string,
   password: string,
 ): Promise<{ ok: boolean; message: string }> {
-  const client = getSupabaseClient();
-  if (!client) {
+  try {
+    const response = await fetch('/api/admin/auth', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ action: 'login', email, password }),
+    });
+
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      message?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !payload.ok) {
+      return {
+        ok: false,
+        message: payload.error ?? 'Invalid administrator credentials.',
+      };
+    }
+
+    return {
+      ok: true,
+      message: payload.message ?? 'Signed in cleanly.',
+    };
+  } catch (err) {
     return {
       ok: false,
-      message: 'Supabase environment variables are not configured.',
+      message: (err as Error).message || 'Network error during administrator sign-in.',
     };
   }
+}
 
-  const cleanEmail = email.trim();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return { ok: false, message: 'Enter a valid administrator email address.' };
-  }
-  if (password.length < 6) {
-    return { ok: false, message: 'Password must be at least 6 characters.' };
-  }
+export async function bootstrapFirstAdmin(
+  email: string,
+  password: string,
+): Promise<{ ok: boolean; message: string }> {
+  try {
+    const response = await fetch('/api/admin/auth', {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({ action: 'bootstrap', email, password }),
+    });
 
-  const { error } = await client.auth.signInWithPassword({
-    email: cleanEmail,
-    password,
-  });
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      message?: string;
+      error?: string;
+    };
 
-  if (error) {
-    return { ok: false, message: error.message };
-  }
+    if (!response.ok || !payload.ok) {
+      return {
+        ok: false,
+        message: payload.error ?? 'Unable to register initial administrator.',
+      };
+    }
 
-  const status = await getAdminSessionStatus();
-  if (!status.isAdmin) {
-    await client.auth.signOut();
+    return {
+      ok: true,
+      message: payload.message ?? 'Initial administrator account created and signed in.',
+    };
+  } catch (err) {
     return {
       ok: false,
-      message: 'Signed-in account is not authorized in admin_profiles.',
+      message: (err as Error).message || 'Network error during setup.',
     };
   }
-
-  return { ok: true, message: 'Signed in cleanly.' };
 }
 
 export async function signOutAdmin(): Promise<void> {
-  const client = getSupabaseClient();
-  if (!client) return;
-  await client.auth.signOut();
+  await fetch('/api/admin/auth', {
+    method: 'POST',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'logout' }),
+  }).catch(() => undefined);
 }

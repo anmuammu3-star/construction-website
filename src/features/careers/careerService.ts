@@ -1,57 +1,58 @@
-import { getSupabaseClient, isSupabaseConfigured } from '@/lib/supabase/client';
 import type { CareerApplicationInput } from '@/features/cms/validation';
 
 export interface CareerSubmitResult {
   ok: boolean;
-  status: 'submitted' | 'unconfigured' | 'error';
+  configured: boolean;
   message: string;
 }
 
 /**
- * Persists a validated career application to Supabase `career_applications` table.
+ * Persists a validated career application to Neon PostgreSQL via `/api/careers`.
  */
 export async function submitCareerApplication(
   input: CareerApplicationInput,
 ): Promise<CareerSubmitResult> {
-  if (!isSupabaseConfigured()) {
+  try {
+    const response = await fetch('/api/careers', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        roleTitle: input.roleTitle.trim(),
+        applicantName: input.applicantName.trim(),
+        applicantEmail: input.applicantEmail.trim(),
+        phone: input.phone.trim() || undefined,
+        portfolioUrl: input.portfolioUrl.trim() || undefined,
+        coverNote: input.coverNote.trim(),
+      }),
+    });
+
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      message?: string;
+      error?: string;
+    };
+
+    if (!response.ok || !payload.ok) {
+      return {
+        ok: false,
+        configured: response.status !== 503,
+        message:
+          payload.error ?? 'Unable to record your application right now.',
+      };
+    }
+
     return {
-      ok: false,
-      status: 'unconfigured',
+      ok: true,
+      configured: true,
       message:
-        'Supabase environment variables are not configured yet. Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env to accept live applications.',
+        payload.message ??
+        'Your application has been recorded in Neon PostgreSQL for review.',
     };
-  }
-
-  const client = getSupabaseClient();
-  if (!client) {
+  } catch (err) {
     return {
       ok: false,
-      status: 'error',
-      message: 'Unable to initialize Supabase client.',
+      configured: false,
+      message: (err as Error).message || 'Network error while submitting application.',
     };
   }
-
-  const { error } = await client.from('career_applications').insert({
-    role_title: input.roleTitle.trim(),
-    applicant_name: input.applicantName.trim(),
-    applicant_email: input.applicantEmail.trim(),
-    phone: input.phone.trim() || null,
-    portfolio_url: input.portfolioUrl.trim() || null,
-    cover_note: input.coverNote.trim(),
-    status: 'new',
-  });
-
-  if (error) {
-    return {
-      ok: false,
-      status: 'error',
-      message: `Application failed: ${error.message}`,
-    };
-  }
-
-  return {
-    ok: true,
-    status: 'submitted',
-    message: 'Your application has been recorded in Supabase for review.',
-  };
 }

@@ -66,7 +66,7 @@ export function CareersPage() {
       <PageHero
         eyebrow="Careers · Demo role openings"
         title="Build alongside structural engineers and site craftsmen."
-        lead="Role templates prepared for Sakric Construction recruitment. Applications submit directly to the Supabase career_applications table when configured."
+        lead="Role templates prepared for Sakric Construction recruitment. Applications submit directly to the Neon PostgreSQL career_applications table."
       />
 
       <Section surface="offwhite" spacing="lg" bordered>

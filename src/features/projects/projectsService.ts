@@ -1,43 +1,47 @@
-import { getSupabaseClient } from '@/lib/supabase/client';
 import type { Database } from '@/lib/supabase/types';
 
 export type ProjectRecord = Database['public']['Tables']['projects']['Row'];
 
 export interface ProjectCatalogResult {
+  source: 'neon' | 'supabase' | 'unconfigured';
   projects: ProjectRecord[];
-  source: 'supabase' | 'unconfigured';
   errorMessage?: string;
 }
 
 /**
- * Fetches verified project records from Supabase when configured.
- * Never fabricates demo portfolio projects or fake metrics when unconfigured.
+ * Queries verified projects via the Vercel Serverless Neon PostgreSQL endpoint (`/api/projects`).
  */
 export async function fetchVerifiedProjects(): Promise<ProjectCatalogResult> {
-  const client = getSupabaseClient();
-  if (!client) {
+  try {
+    const response = await fetch('/api/projects', {
+      method: 'GET',
+      headers: { Accept: 'application/json' },
+    });
+
+    const payload = (await response.json()) as {
+      ok?: boolean;
+      source?: 'neon' | 'unconfigured';
+      projects?: ProjectRecord[];
+      error?: string;
+    };
+
+    if (!response.ok || !payload.ok) {
+      return {
+        source: 'unconfigured',
+        projects: [],
+        errorMessage: payload.error ?? 'Unable to query verified projects.',
+      };
+    }
+
     return {
-      projects: [],
+      source: payload.source ?? 'neon',
+      projects: payload.projects ?? [],
+    };
+  } catch (err) {
+    return {
       source: 'unconfigured',
-    };
-  }
-
-  const { data, error } = await client
-    .from('projects')
-    .select('*')
-    .eq('is_verified', true)
-    .order('completion_year', { ascending: false });
-
-  if (error) {
-    return {
       projects: [],
-      source: 'supabase',
-      errorMessage: error.message,
+      errorMessage: (err as Error).message,
     };
   }
-
-  return {
-    projects: data ?? [],
-    source: 'supabase',
-  };
 }

@@ -20,7 +20,7 @@ export function PrivacyPage() {
                   1. Information Collected via Project Inquiries
                 </Heading>
                 <Text variant="body" className="mt-2 text-sm">
-                  When the Supabase backend is configured and a user submits a brief on the Contact
+                  When the database backend is configured and a user submits a brief on the Contact
                   page, submitted fields (full name, email, organization, site location, scope, and
                   project message) are stored strictly for project feasibility review.
                 </Text>
